@@ -341,39 +341,57 @@ function buildRow(headers, creator) {
 }
 
 async function appendRow(token, spreadsheetId, sheetName, row) {
-  // Find the true last row by scanning A:J (column A is often blank for owner)
-  const scanRange = encodeURIComponent(`${sheetName}!A:J`);
-  const scanResp = await fetch(`${SHEETS_API}/${spreadsheetId}/values/${scanRange}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  let lastRow = 1;
-  if (scanResp.ok) {
-    const scanData = await scanResp.json();
-    const values = scanData.values || [];
-    // Some sheets drag cleanup/lookup formulas (e.g. handle-from-link) far past
-    // the real data — those cells still "count" as present to the API even when
-    // they evaluate to an empty string. Walk backward and only trust a row as
-    // the true last used row if it actually has real, non-blank content.
-    for (let i = values.length - 1; i >= 0; i--) {
-      if (values[i].some(cell => String(cell ?? '').trim() !== '')) {
-        lastRow = i + 1;
-        break;
-      }
-    }
-  }
-  const newRow = lastRow + 1;
-
   // Use a batch update writing ONLY cells with actual values.
   // This preserves mid-row and trailing formulas the extension doesn't touch.
   const colLetter = (i) => i < 26
     ? String.fromCharCode(65 + i)
     : String.fromCharCode(64 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
 
-  const data = row
-    .map((val, i) => ({ range: `${sheetName}!${colLetter(i)}${newRow}`, values: [[val]] }))
+  const cells = row
+    .map((val, i) => ({ col: i, values: [[val]] }))
     .filter(({ values }) => values[0][0] !== '' && values[0][0] != null);
 
-  if (!data.length) return;
+  if (!cells.length) return;
+
+  // Row targeting used to be "scan A:J ourselves, write to lastRow + 1" — two
+  // adds racing each other (two team members, or the same person clicking two
+  // profiles back to back) could both read the same lastRow before either
+  // write landed, so both wrote into the SAME row: one creator's Name/TikTok
+  // cells, a different creator's IG cell. Found 2026-12-17 (Glossier,
+  // Mackenzie Baker) — row 612 had Lauren Amundrud's name/TikTok paired with
+  // a stranger's IG link, and the wrong person got outreached as a result.
+  //
+  // Fix: claim the row atomically via Sheets' own values:append on a SINGLE
+  // column (the first one this row actually sets) instead of guessing a row
+  // number ourselves — append is handled server-side by Google, so two
+  // concurrent calls can never be handed the same row. Every other field then
+  // writes to that CONFIRMED row, not a guessed one.
+  const [claim, ...rest] = cells;
+  const claimCol = colLetter(claim.col);
+  const appendUrl = `${SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(`${sheetName}!${claimCol}:${claimCol}`)}:append?valueInputOption=USER_ENTERED`;
+  const appendResp = await fetch(appendUrl, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ values: claim.values }),
+  });
+
+  if (!appendResp.ok) {
+    await clearTokenOn401(appendResp.status);
+    const err = await appendResp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${appendResp.status}`);
+  }
+  const appendData = await appendResp.json();
+  const updatedRange = appendData.updates?.updatedRange || '';
+  const rowMatch = updatedRange.match(/(\d+)(?::|$)/);
+  if (!rowMatch) throw new Error(`Could not determine the row Sheets assigned (got range "${updatedRange}")`);
+  const newRow = Number(rowMatch[1]);
+
+  if (!rest.length) return appendData;
+
+  const data = rest.map(({ col, values }) => ({ range: `${sheetName}!${colLetter(col)}${newRow}`, values }));
 
   const url = `${SHEETS_API}/${spreadsheetId}/values:batchUpdate`;
   const resp = await fetch(url, {
