@@ -39,6 +39,7 @@ const DEFAULT_CLIENTS = [
   { name: "Feals",               id: "1x7OyNUkQS8lWvz-jRMlCC99fvROX-B7tDeuGG5PiwvM" },
   { name: "Fur",                 id: "1aYKRBpUFy2rZ7vpAmayfA_AnmW9c4tGKECFF-G1Kd6w" },
   { name: "Gimme Seaweed",       id: "1zEhl-fgugMz97Dm1Q-0amnxxqoWGlkg8uiBxdCB0vU0" },
+  { name: "Gimme Seaweed Paid — Internal", type: "paid_system", url: "https://a8-paid-system.onrender.com", password: "a8paid123", list_type: "INT", client: "gimmeseaweed" },
   { name: "Harper Wilde",        id: "1Yyc85gXz45xoILd_EKprK87d2mpvCGx5wguSpt-Bs-M" },
   { name: "Harper Wilde Paid — Internal", type: "paid_system", url: "https://a8-paid-system.onrender.com", password: "a8paid123", list_type: "INT", client: "harperwilde" },
   { name: "Ilia",                id: "1xkOWiPIWnIyho4rhPJze_OuBFQSZS7XUAqR1XAM0jrg" },
@@ -62,6 +63,13 @@ const DEFAULT_CLIENTS = [
   { name: "Merit — New Wave (Seeding Tool)",       type: "webhook", url: "https://a8-seeding-system.onrender.com/api/hooks/merit/rDGaVAk56AJ5y7U-k4t7HqyW-7wgNF4u?campaign=96" },
   { name: "Merit — Holiday Gifting (Seeding Tool)", type: "webhook", url: "https://a8-seeding-system.onrender.com/api/hooks/merit/rDGaVAk56AJ5y7U-k4t7HqyW-7wgNF4u?campaign=97" },
   { name: "Momofuku",            id: "1LYJypTQ7Ti0DwoPbVUGlVNGUx8gQiia9UAzWRyQmxk4", tab: "Master List" },
+  // Momofuku's real master list now lives in a8-seeding-system, not the sheet
+  // above (added 2026-11-20, per Emmett) — same pattern as Merit's campaign
+  // entries: the webhook URL's secret is shared across a client's hooks, only
+  // the trailing path (/creators here) and ?campaign= differ per destination.
+  { name: "Momofuku — Main Master List (Seeding Tool)", type: "webhook", url: "https://a8-seeding-system.onrender.com/api/hooks/momofuku/0aHmOS4gBHCDGMdkTPqh9nv7dV-gNHT4/creators" },
+  { name: "Momofuku — Stocking Stuffer (Seeding Tool)", type: "webhook", url: "https://a8-seeding-system.onrender.com/api/hooks/momofuku/0aHmOS4gBHCDGMdkTPqh9nv7dV-gNHT4/creators?campaign=119" },
+  { name: "Momofuku — Friendsgiving (Seeding Tool)", type: "webhook", url: "https://a8-seeding-system.onrender.com/api/hooks/momofuku/0aHmOS4gBHCDGMdkTPqh9nv7dV-gNHT4/creators?campaign=105" },
   { name: "Moon Juice Paid — Internal", type: "paid_system", url: "https://a8-paid-system.onrender.com", password: "a8paid123", list_type: "INT", client: "moonjuice" },
   { name: "Murad",               id: "1lHSQmip5amibXU3me3UW8MCZTwletlzndX-CeOYqT5M" },
   { name: "Nette",               id: "1dq07ZScfGpzQ2FwK292keRRgKXhetyQyzrt22o3Hd3k" },
